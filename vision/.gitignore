@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+results/
+model-config/
+*.pt
+*.onnx
+*.engine
+installed-versions.txt
+*.sqlite3*

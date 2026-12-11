@@ -12,7 +12,6 @@ node_modules/
 *site_config_backup.json
 backups/
 
-Updated upstream
 reconciliation/live_snapshot.json
 
 reconciliation/live_report.json
@@ -32,4 +31,10 @@ README.backup.md
 *.bak
 
 reconciliation/*.json
-Stashed changes
+*.sqlite3*
+*.pt
+*.onnx
+*.engine
+vision/results/
+vision/model-config/
+vision/installed-versions.txt

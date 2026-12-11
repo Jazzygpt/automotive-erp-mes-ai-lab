@@ -6,6 +6,21 @@ A hands-on automotive assembly lab connecting an ERP system, a simulated manufac
 
 **Current state:** Working local prototype with verified ERP–MES batch reconciliation and a read-only, multi-agent investigation exposed through Claude Desktop. The environment uses simulated production data; it is **not** a production-certified manufacturing solution.
 
+## December additions: vision, OPC UA and ISA-95
+
+The repository now includes source for the local camera inspection app and a Docker OPC UA extension. Both use the existing MQTT/Node-RED/PostgreSQL lab. The OPC UA extension adds simulated PLC-style signals through a real OPC UA subscription, a durable SQLite outbox, MES acknowledgements and an optional read-only ERPNext work-order report.
+
+| Module | Start here | Verified scope |
+| --- | --- | --- |
+| Local camera inspection | [vision/READ_ME_FIRST.md](vision/READ_ME_FIRST.md) | Earlier DroidCam/YOLO laptop test; local helper and Node-RED function checks. Live camera-to-MES acknowledgement remains pending. |
+| Docker OPC UA source | [opcua-source/README.md](opcua-source/README.md) | Real local OPC UA/MQTT component tests and embedded PostgreSQL query tests. Existing-lab Docker deployment remains pending. |
+| ISA-95 mapping | [One-page architecture PDF](docs/Zebline_ISA95_Architecture.pdf) and [mapping notes](docs/ISA95_Mapping.md) | Functional activity mapping, with simulated signals and implementation limits labelled. |
+| Validation | [Validation record](docs/VALIDATION.md) | Exact checks and outstanding laptop acceptance steps. |
+
+The Windows runtime location is `C:\Dev\zebline-local-vision`. Copy the contents of `vision/` there and place `opcua-source/` below it. Preserve any existing local `.env`, model weights and saved results. Neither module's inspection/sample rows automatically create production counts, ERP stock entries or machinery commands. The optional work-order report uses ERP GET and a read-only MES query.
+
+The existing [Zebline web demonstration](https://zeblinesystems.com/lab/) uses simulated data. It is separate from the local ingestion modules and is not evidence that a physical machine or camera is connected to the website.
+
 ## What this project demonstrates
 
 - **ERP and shop-floor integration:** ERPNext manufacturing work orders and Stock Entries alongside MQTT-driven production telemetry and a PostgreSQL MES data model.
@@ -20,6 +35,9 @@ A hands-on automotive assembly lab connecting an ERP system, a simulated manufac
 ```mermaid
 flowchart TD
     SIM["Automotive assembly simulator"] --> MQTT["MQTT broker"]
+    OPC["Simulated OPC UA cell"] --> COL["Read-only collector and outbox"]
+    COL --> MQTT
+    CAM["DroidCam and local YOLO"] --> MQTT
     MQTT --> NR["Node-RED integration flows"]
     NR --> MES["PostgreSQL MES"]
     NR --> ERP["ERPNext manufacturing ERP"]
@@ -53,6 +71,8 @@ The Node-RED integration layer and the Python investigation layer have **differe
 | AI tool interface | FastMCP | Tools for structured manufacturing investigation |
 | AI client | Claude Desktop | Natural-language interaction with the investigation tools |
 | Local infrastructure | Docker | Containerised components |
+| Additional PLC-style source | OPC UA / asyncua | Simulated process with real read-only subscription transport |
+| Camera inspection | DroidCam / YOLO11 nano | Local object-presence results; not a validated defect classifier |
 
 ## Implemented capabilities
 
@@ -165,20 +185,25 @@ Do not modify ERP or MES data.
 | --- | --- |
 | `agents/` | Live investigation, batch auditing, root-cause analysis and proposal generation |
 | `mcp-server/` | FastMCP implementation and tool definitions |
-| `erpnext/` | ERPNext data-access utilities used by the lab |
 | `node-red/` | Exported integration flow configuration |
 | `database/` | MES database materials |
 | `reconciliation/` | Local investigation outputs and reports; generated artifacts should remain untracked |
+| `vision/` | Windows local camera app, MQTT delivery, Node-RED flow and additive inspection schema |
+| `opcua-source/` | Docker OPC UA source/collector, outbox, telemetry schema and read-only work-order report |
+| `docs/` | ISA-95 architecture, validation status and deployment/Git guidance |
 
 ## Roadmap
 
 | Phase | Planned improvement | Status |
 | --- | --- | --- |
 | Integrated investigation | Read-only ERP–MES reconciliation and Claude MCP tool | **Verified in local lab** |
+| Camera integration | Object-presence capture and MES acknowledgement | Source included; live acknowledgement pending |
+| OPC UA extension | PLC-style source, MQTT forwarding and work-order evidence | Component-tested; existing-lab deployment pending |
+| ISA-95 mapping | One-page functional architecture | Documented; no certification or companion-model conformance claimed |
 | Sprint 4 | Human approval/rejection workflow, decision audit trail and simulated outcome verification | Planned |
 | Production controls | Work-order target enforcement and counter baseline handling | Planned |
 | Integration reliability | Repeatable batch generation, posting idempotency and safer retry behaviour | Planned |
-| Engineering quality | Automated tests, deployment instructions and reproducible demonstrations | Planned |
+| Engineering quality | Tests and deployment instructions for the vision/OPC UA additions | Included; complete live acceptance still pending |
 
 ## Project context
 
