@@ -1,0 +1,218 @@
+[
+  {
+    "id": "vision-tab",
+    "type": "tab",
+    "label": "Vision inspection \u2192 MES",
+    "disabled": false,
+    "info": "Configure existing MQTT and PostgreSQL connections before deploying. Uses application-level DB acknowledgements; no production count updates."
+  },
+  {
+    "id": "vision-note",
+    "type": "comment",
+    "z": "vision-tab",
+    "name": "Configure broker + MES DB, run SQL migration first",
+    "x": 340,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "vision-in",
+    "type": "mqtt in",
+    "z": "vision-tab",
+    "name": "Inspection result",
+    "topic": "factory/lab/cell01/inspection/result",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "vision-broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 140,
+    "wires": [
+      [
+        "vision-validate"
+      ]
+    ]
+  },
+  {
+    "id": "vision-validate",
+    "type": "function",
+    "z": "vision-tab",
+    "name": "Validate + parameterised insert",
+    "func": "// Function node: two outputs, valid SQL request and rejected-event diagnostic.\ntry {\n    const e = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;\n    if (!e || JSON.stringify(e).length > 100000) throw Error('Invalid event size');\n    if (e.schema_version !== '1.0' || e.simulated !== false) throw Error('Expected real v1 inspection');\n    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(e.inspection_id)) throw Error('Invalid inspection ID');\n    for (const k of ['captured_at','inspected_at']) {\n        if (typeof e[k] !== 'string' || !/(Z|[+-]\\d{2}:\\d{2})$/.test(e[k]) || !Number.isFinite(Date.parse(e[k]))) throw Error('Invalid timestamp');\n    }\n    for (const k of ['cell_id','camera_id','model','model_version','expected_class','rule']) {\n        if (typeof e[k] !== 'string' || !e[k].length || e[k].length > 128) throw Error('Invalid ' + k);\n    }\n    for (const k of ['work_order','part_serial']) {\n        if (e[k] != null && (typeof e[k] !== 'string' || e[k].length > 128)) throw Error('Invalid ' + k);\n    }\n    for (const k of ['weights_sha256','image_sha256']) {\n        if (!/^[0-9a-f]{64}$/.test(e[k])) throw Error('Invalid hash');\n    }\n    if (!Number.isFinite(e.inference_ms) || e.inference_ms < 0) throw Error('Invalid timing');\n    if (!Number.isFinite(e.confidence_threshold) || e.confidence_threshold < 0.05 || e.confidence_threshold > 1) throw Error('Invalid threshold');\n    if (!Array.isArray(e.detections) || e.detections.length > 100) throw Error('Invalid detections');\n    for (const d of e.detections) {\n        if (typeof d.label !== 'string' || !Number.isInteger(d.class_id) || d.class_id < 0 ||\n            !Number.isFinite(d.confidence) || d.confidence < 0 || d.confidence > 1 ||\n            !Array.isArray(d.bbox_xyxy) || d.bbox_xyxy.length !== 4 || !d.bbox_xyxy.every(Number.isFinite)) throw Error('Invalid detection');\n    }\n    const found = e.detections.some(d => d.label === e.expected_class && d.confidence >= e.confidence_threshold);\n    if (e.outcome !== (found ? 'DETECTED' : 'NOT_DETECTED')) throw Error('Outcome mismatch');\n    msg.query = `WITH inserted AS (\n      INSERT INTO vision.inspection_results\n      (inspection_id,captured_at,inspected_at,cell_id,camera_id,work_order,part_serial,outcome,event)\n      VALUES ($1::uuid,$2::timestamptz,$3::timestamptz,$4,$5,$6,$7,$8,$9::jsonb)\n      ON CONFLICT (inspection_id) DO NOTHING RETURNING inspection_id\n    ) SELECT inspection_id FROM inserted\n      UNION ALL SELECT inspection_id FROM vision.inspection_results\n      WHERE inspection_id=$1::uuid AND event=$9::jsonb LIMIT 1`;\n    msg.params = [e.inspection_id,e.captured_at,e.inspected_at,e.cell_id,e.camera_id,\n                  e.work_order ?? null,e.part_serial ?? null,e.outcome,JSON.stringify(e)];\n    return [msg, null];\n} catch (err) {\n    return [null, {payload: {error: err.message}}];\n}\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 140,
+    "wires": [
+      [
+        "vision-pg"
+      ],
+      [
+        "vision-rejected"
+      ]
+    ]
+  },
+  {
+    "id": "vision-pg",
+    "type": "postgresql",
+    "z": "vision-tab",
+    "name": "MES inspection_results",
+    "query": "",
+    "postgreSQLConfig": "vision-db",
+    "split": false,
+    "rowsPerMsg": 1,
+    "outputs": 1,
+    "x": 700,
+    "y": 140,
+    "wires": [
+      [
+        "vision-ack"
+      ]
+    ]
+  },
+  {
+    "id": "vision-ack",
+    "type": "function",
+    "z": "vision-tab",
+    "name": "Acknowledge stored result",
+    "func": "// Only a completed database query with a matching row may acknowledge storage.\nif (!Array.isArray(msg.payload) || !msg.payload[0]?.inspection_id) {\n    node.warn('No matching stored row; inspection remains queued on relay');\n    return null;\n}\nreturn {payload: JSON.stringify({inspection_id: msg.payload[0].inspection_id, stored: true})};\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 240,
+    "wires": [
+      [
+        "vision-out",
+        "vision-stored"
+      ]
+    ]
+  },
+  {
+    "id": "vision-out",
+    "type": "mqtt out",
+    "z": "vision-tab",
+    "name": "MES acknowledgement",
+    "topic": "factory/lab/cell01/inspection/ack",
+    "qos": "1",
+    "retain": "false",
+    "broker": "vision-broker",
+    "x": 710,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "vision-stored",
+    "type": "debug",
+    "z": "vision-tab",
+    "name": "MES stored",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 710,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "vision-rejected",
+    "type": "debug",
+    "z": "vision-tab",
+    "name": "Rejected event",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 700,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "vision-catch",
+    "type": "catch",
+    "z": "vision-tab",
+    "name": "Database error",
+    "scope": [
+      "vision-pg"
+    ],
+    "uncaught": false,
+    "x": 160,
+    "y": 440,
+    "wires": [
+      [
+        "vision-error"
+      ]
+    ]
+  },
+  {
+    "id": "vision-error",
+    "type": "debug",
+    "z": "vision-tab",
+    "name": "DB error \u2014 relay retains result",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error.message",
+    "targetType": "msg",
+    "x": 470,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "vision-broker",
+    "type": "mqtt-broker",
+    "name": "CONFIGURE existing broker",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "zebline-vision-nodered",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": ""
+  },
+  {
+    "id": "vision-db",
+    "type": "postgreSQLConfig",
+    "name": "CONFIGURE existing MES database",
+    "host": "localhost",
+    "hostFieldType": "str",
+    "port": "5432",
+    "portFieldType": "num",
+    "database": "mes",
+    "databaseFieldType": "str",
+    "ssl": "false",
+    "sslFieldType": "bool",
+    "applicationName": "zebline-vision",
+    "applicationNameType": "str",
+    "max": "3",
+    "maxFieldType": "num",
+    "idle": "1000",
+    "idleFieldType": "num",
+    "connectionTimeout": "10000",
+    "connectionTimeoutFieldType": "num",
+    "user": "",
+    "userFieldType": "str",
+    "password": "",
+    "passwordFieldType": "str"
+  }
+]

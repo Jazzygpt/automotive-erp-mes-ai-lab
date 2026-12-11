@@ -1,0 +1,6 @@
+{
+  "name": "zebline-opcua-sql-tests",
+  "private": true,
+  "scripts": {"test": "node test_node_red.cjs && node test_sql.cjs"},
+  "devDependencies": {"@electric-sql/pglite": "0.6.3"}
+}

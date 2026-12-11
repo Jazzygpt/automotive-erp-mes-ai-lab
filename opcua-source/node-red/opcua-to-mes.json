@@ -1,0 +1,218 @@
+[
+  {
+    "id": "opcua-tab",
+    "type": "tab",
+    "label": "OPC UA samples -> MES (SIMULATED)",
+    "disabled": false,
+    "info": "Coherent OPC UA telemetry, unique event IDs, database acknowledgements. Cumulative counters are NOT production quantities. Configure credentials locally. Existing ERP records are untouched."
+  },
+  {
+    "id": "opcua-note",
+    "type": "comment",
+    "z": "opcua-tab",
+    "name": "Run 002 SQL; set DB credentials; simulated counters only",
+    "x": 340,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "opcua-in",
+    "type": "mqtt in",
+    "z": "opcua-tab",
+    "name": "OPC UA sample (simulated source)",
+    "topic": "factory/lab/cell01/opcua/result",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "opcua-broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 140,
+    "wires": [
+      [
+        "opcua-validate"
+      ]
+    ]
+  },
+  {
+    "id": "opcua-validate",
+    "type": "function",
+    "z": "opcua-tab",
+    "name": "Validate + parameterised insert",
+    "func": "// Two outputs: parameterized SQL, then rejection diagnostic. Sample counts are not parts.\ntry {\n  const e = typeof msg.payload === 'string' ? JSON.parse(msg.payload) : msg.payload;\n  if (!e || JSON.stringify(e).length > 100000) throw Error('Invalid event size');\n  if (e.schema_version !== 'zebline.opcua.sample.v1' || e.simulated !== true) throw Error('Expected declared simulated OPC UA sample');\n  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n  if (!uuid.test(e.event_id) || !uuid.test(e.session_id)) throw Error('Invalid identity');\n  for (const key of ['source_id','cell_id']) {\n    if (typeof e[key] !== 'string' || !e[key].length || e[key].length > 128) throw Error('Invalid ' + key);\n  }\n  if (e.work_order != null && (typeof e.work_order !== 'string' || e.work_order.length > 128)) throw Error('Invalid work order');\n  for (const key of ['source_timestamp','received_at']) {\n    if (typeof e[key] !== 'string' || !/(Z|[+-]\\d{2}:\\d{2})$/.test(e[key]) || !Number.isFinite(Date.parse(e[key]))) throw Error('Invalid timestamp');\n  }\n  for (const key of ['sequence','good_count','reject_count','gap_before']) {\n    if (!Number.isSafeInteger(e[key]) || e[key] < 0) throw Error('Invalid ' + key);\n  }\n  if (!Number.isSafeInteger(e.ideal_cycle_ms) || e.ideal_cycle_ms <= 0) throw Error('Invalid cycle time');\n  if (!['RUN','DOWN'].includes(e.state) || typeof e.baseline !== 'boolean' || e.ua_status !== 'Good') throw Error('Invalid state or quality');\n  msg.query = `WITH inserted AS (\n    INSERT INTO opcua.telemetry_samples\n      (event_id,source_id,session_id,sequence,source_timestamp,received_at,cell_id,work_order,state,good_count,reject_count,gap_before,baseline,event)\n    VALUES ($1::uuid,$2,$3::uuid,$4,$5::timestamptz,$6::timestamptz,$7,$8,$9,$10,$11,$12,$13,$14::jsonb)\n    ON CONFLICT (event_id) DO NOTHING RETURNING event_id\n  ) SELECT event_id FROM inserted UNION ALL\n    SELECT event_id FROM opcua.telemetry_samples WHERE event_id=$1::uuid AND event=$14::jsonb LIMIT 1`;\n  msg.params = [e.event_id,e.source_id,e.session_id,e.sequence,e.source_timestamp,e.received_at,e.cell_id,e.work_order ?? null,e.state,e.good_count,e.reject_count,e.gap_before,e.baseline,JSON.stringify(e)];\n  return [msg,null];\n} catch (error) {\n  return [null,{payload:{error:error.message}}];\n}\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 140,
+    "wires": [
+      [
+        "opcua-pg"
+      ],
+      [
+        "opcua-rejected"
+      ]
+    ]
+  },
+  {
+    "id": "opcua-pg",
+    "type": "postgresql",
+    "z": "opcua-tab",
+    "name": "MES opcua.telemetry_samples",
+    "query": "",
+    "postgreSQLConfig": "opcua-db",
+    "split": false,
+    "rowsPerMsg": 1,
+    "outputs": 1,
+    "x": 700,
+    "y": 140,
+    "wires": [
+      [
+        "opcua-ack"
+      ]
+    ]
+  },
+  {
+    "id": "opcua-ack",
+    "type": "function",
+    "z": "opcua-tab",
+    "name": "Acknowledge stored result",
+    "func": "// PostgreSQL output must be a full result array: disable Split results.\nif (!Array.isArray(msg.payload) || !msg.payload[0]?.event_id) {\n  node.warn('No matching committed OPC UA row; event stays queued');\n  return null;\n}\nreturn {payload:JSON.stringify({event_id:msg.payload[0].event_id,stored:true})};\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 240,
+    "wires": [
+      [
+        "opcua-out",
+        "opcua-stored"
+      ]
+    ]
+  },
+  {
+    "id": "opcua-out",
+    "type": "mqtt out",
+    "z": "opcua-tab",
+    "name": "MES acknowledgement",
+    "topic": "factory/lab/cell01/opcua/ack",
+    "qos": "1",
+    "retain": "false",
+    "broker": "opcua-broker",
+    "x": 710,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "opcua-stored",
+    "type": "debug",
+    "z": "opcua-tab",
+    "name": "MES stored",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 710,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "opcua-rejected",
+    "type": "debug",
+    "z": "opcua-tab",
+    "name": "Rejected event",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 700,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "opcua-catch",
+    "type": "catch",
+    "z": "opcua-tab",
+    "name": "Database error",
+    "scope": [
+      "opcua-pg"
+    ],
+    "uncaught": false,
+    "x": 160,
+    "y": 440,
+    "wires": [
+      [
+        "opcua-error"
+      ]
+    ]
+  },
+  {
+    "id": "opcua-error",
+    "type": "debug",
+    "z": "opcua-tab",
+    "name": "DB error \u2014 relay retains result",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error.message",
+    "targetType": "msg",
+    "x": 470,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "opcua-broker",
+    "type": "mqtt-broker",
+    "name": "Existing lab MQTT",
+    "broker": "automotive-assembly-lab-mosquitto-1",
+    "port": "1883",
+    "clientid": "zebline-opcua-nodered",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": ""
+  },
+  {
+    "id": "opcua-db",
+    "type": "postgreSQLConfig",
+    "name": "Existing manufacturing MES - set credentials",
+    "host": "automotive-assembly-lab-postgres-1",
+    "hostFieldType": "str",
+    "port": "5432",
+    "portFieldType": "num",
+    "database": "manufacturing",
+    "databaseFieldType": "str",
+    "ssl": "false",
+    "sslFieldType": "bool",
+    "applicationName": "zebline-opcua",
+    "applicationNameType": "str",
+    "max": "3",
+    "maxFieldType": "num",
+    "idle": "1000",
+    "idleFieldType": "num",
+    "connectionTimeout": "10000",
+    "connectionTimeoutFieldType": "num",
+    "user": "",
+    "userFieldType": "str",
+    "password": "",
+    "passwordFieldType": "str"
+  }
+]
