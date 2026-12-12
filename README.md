@@ -4,6 +4,12 @@
 
 A hands-on automotive assembly lab connecting an ERP system, a simulated manufacturing execution environment, shop-floor telemetry and an AI-accessible investigation layer. The project demonstrates how manufacturing data can be collected, reconciled, traced to individual transactions and presented for evidence-based human review.
 
+> **When ERP and the shop floor disagree, which one is right — and can you prove it?**
+>
+> This lab connects ERP work orders, an MES database and simulated shop-floor signals so that every sample is acknowledged, de-duplicated and gap-checked before anyone, human or AI, draws a conclusion from it.
+
+![ISA-95 functional architecture](docs/Zebline_ISA95_Architecture.png)
+
 **Current state:** Working local prototype with verified ERP–MES batch reconciliation and a read-only, multi-agent investigation exposed through Claude Desktop. The environment uses simulated production data; it is **not** a production-certified manufacturing solution.
 
 ## December additions: vision, OPC UA and ISA-95
@@ -13,13 +19,28 @@ The repository now includes source for the local camera inspection app and a Doc
 | Module | Start here | Verified scope |
 | --- | --- | --- |
 | Local camera inspection | [vision/READ_ME_FIRST.md](vision/READ_ME_FIRST.md) | Earlier DroidCam/YOLO laptop test; local helper and Node-RED function checks. Live camera-to-MES acknowledgement remains pending. |
-| Docker OPC UA source | [opcua-source/README.md](opcua-source/README.md) | Real local OPC UA/MQTT component tests and embedded PostgreSQL query tests. Existing-lab Docker deployment remains pending. |
+| Docker OPC UA source | [opcua-source/README.md](opcua-source/README.md) | Deployed on the existing lab; delivery, duplicate replay and restart recovery verified live (12 Dec 2026). |
 | ISA-95 mapping | [One-page architecture PDF](docs/Zebline_ISA95_Architecture.pdf) and [mapping notes](docs/ISA95_Mapping.md) | Functional activity mapping, with simulated signals and implementation limits labelled. |
-| Validation | [Validation record](docs/VALIDATION.md) | Exact checks and outstanding laptop acceptance steps. |
+| Validation | [Validation record](docs/VALIDATION.md) | Component checks and live laptop deployment results. |
 
 The Windows runtime location is `C:\Dev\zebline-local-vision`. Copy the contents of `vision/` there and place `opcua-source/` below it. Preserve any existing local `.env`, model weights and saved results. Neither module's inspection/sample rows automatically create production counts, ERP stock entries or machinery commands. The optional work-order report uses ERP GET and a read-only MES query.
 
 The existing [Zebline web demonstration](https://zeblinesystems.com/lab/) uses simulated data. It is separate from the local ingestion modules and is not evidence that a physical machine or camera is connected to the website.
+
+## Verified on a live deployment (11–12 December 2026)
+
+Simulated OPC UA cell signals → collector → existing Mosquitto → Node-RED → PostgreSQL MES → acknowledgement, on the running lab.
+
+| What was tested | Result |
+| --- | --- |
+| End-to-end delivery | 5,456 samples stored over about 23 hours |
+| Database-backed acknowledgement | Collector marks an event done only after a matching committed row |
+| Durable queue during an MES outage | Samples queued and retried, then drained once the database connection worked |
+| Duplicate replay | A stored event re-published through Mosquitto still has exactly 1 row; 0 duplicate source/session/sequence identities |
+| Collector restart | Stopped 20 s; resumed with the 15 missed samples recorded as `gap_before = 15` |
+| Open finding | 3 samples missing at sequence 2,929 overnight, detected and recorded; cause not yet diagnosed |
+
+Machine signals are simulated; protocols, transport, database and failure handling are real. No physical PLC, OEE accuracy, exactly-once delivery or ISA-95 certification is claimed.
 
 ## What this project demonstrates
 
@@ -208,3 +229,9 @@ Do not modify ERP or MES data.
 ## Project context
 
 This is an **independent engineering portfolio project** focused on manufacturing digitalisation, ERP/MES integration, production traceability and practical AI oversight. It illustrates a progression from **data collection → reconciliation → investigation → governed recommendation**. Approval execution and remediation remain future capabilities.
+
+## Author
+
+Built by **Jahanzeb** — mechanical and process engineer with 8+ years in UK Tier 1 automotive manufacturing (ERP: QAD, D365; MES: Siemens Opcenter), focused on making manufacturing data trustworthy enough for people and AI to act on.
+
+[zeblinesystems.com](https://zeblinesystems.com/lab/) · [LinkedIn](https://www.linkedin.com/in/jahan-zeb-33744010b)
