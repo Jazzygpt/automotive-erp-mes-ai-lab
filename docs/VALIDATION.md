@@ -38,3 +38,18 @@ The PDF source requires ReportLab and DejaVu Sans regular/bold TTF files. Set `Z
 ## Known boundaries
 
 Simulation is explicit. No physical PLC, safety function, production OEE accuracy, ISA-95 certification, OPC UA ISA-95 companion-model conformance, automatic ERP posting, or end-to-end exactly-once delivery has been asserted.
+
+## Laptop deployment results — 11–12 December 2026
+
+Deployed on the existing lab without recreating ERPNext/MES services or volumes: two new containers (`opcua-source`, `opcua-collector`), one table (`opcua.telemetry_samples`) and one Node-RED tab reusing the existing broker connection.
+
+| Check | Evidence |
+|---|---|
+| Live source → collector → Mosquitto → Node-RED → PostgreSQL → acknowledgement | 5,456 rows from `cell01-opcua-sim`; `MES confirmed event_id=…` collector log lines |
+| MES outage | Initial database authentication failure: samples stayed queued and retried, then drained after the credential was corrected |
+| Duplicate replay | Stored event re-published via `mosquitto_pub`: count for that `event_id` remained 1 |
+| Collector restart | 20 s stop: resumed with `gap_before = 15` at sequence 5,473 |
+| Unplanned gap | 3 samples at sequence 2,929; detected, cause under investigation |
+
+Still not run live: ERPNext read-only work-order report (`WORK_ORDER` blank) and camera-to-MES acknowledgement.
+
