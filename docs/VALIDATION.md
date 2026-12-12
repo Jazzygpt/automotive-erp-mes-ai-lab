@@ -1,0 +1,40 @@
+# Validation record - 11 December 2026
+
+## Passed before delivery
+
+| Layer | Evidence |
+|---|---|
+| OPC UA Python | 11 unittest tests passed |
+| Vision Python | Six helper tests passed: JPEG framing, presence rules, durable recording, duplicate suppression, invalid camera data and confirmation state |
+| Vision Node-RED functions | Seven validation/acknowledgement checks passed; Python sources also compiled |
+| OPC UA protocol | Real asyncua 1.1.8 server/client ran locally; browsed eight variables, received a data-change subscription, and rejected a client write |
+| MQTT protocol | Real local AMQTT test broker and Paho 2.1.0 client; missing application acknowledgement timed out and retained the event; a test responder then acknowledged retry and replay |
+| SQLite outbox | Persistence across reopen, duplicate suppression, conflicting-payload rejection, sequence gaps, session reset, capacity handling and acknowledgement checks |
+| ERP HTTP request | Mocked response verified GET-only access and selected response fields; redirects are rejected to prevent forwarding credentials; no live ERP credentials used |
+| OPC UA Node-RED functions | 10 JavaScript checks passed, including parameterization, invalid-data rejection, acknowledgement gating and imported-flow consistency |
+| SQL engine | Six scenarios passed in PGlite 0.6.3's embedded PostgreSQL engine: repeat migration, initial insert, identical replay, one-row identity, changed payload with same ID, and same sequence under another ID. Verification SQL also executed |
+| Packaging | Python compilation, YAML parse, flow JSON parse, archive inventory and one-page PDF render reviewed |
+
+The MQTT test responder is explicitly a test fixture. Its acknowledgement does not prove a database write. SQL semantics were tested separately in embedded PostgreSQL. No combined Node-RED/MQTT/PostgreSQL deployment has been claimed.
+
+## Still requires the user's laptop
+
+- Docker image build and Compose startup (Docker is unavailable in the preparation environment).
+- Installed Node-RED 0.16.2 connector and existing PostgreSQL 16 working together with local credentials.
+- Live source -> collector -> existing Mosquitto -> Node-RED -> manufacturing database -> acknowledgement.
+- Live ERPNext read-only work-order report using the correct Frappe site URL and permissions.
+- Interruption/recovery checks on the laptop and evidence of the new flow's actual throughput.
+
+## Reproduce component checks
+
+From `opcua-source`, install `tests/requirements-test.txt` in a separate Python virtual environment; run `python -m unittest discover -s tests -v`.
+
+Run `node tests/test_node_red.cjs` for flow/function checks. For embedded PostgreSQL checks, run `npm install --prefix tests`, then `npm test --prefix tests` (Node.js required). These install test dependencies only.
+
+From `vision`, run `python -m unittest -v` and `node test_node_red.cjs`. These helper checks do not need a camera, model download or an inference-stack installation.
+
+The PDF source requires ReportLab and DejaVu Sans regular/bold TTF files. Set `ZEBLINE_FONT_DIR` to the directory containing those files to regenerate it on another operating system. The delivered PDF embeds the fonts and needs no installation to view.
+
+## Known boundaries
+
+Simulation is explicit. No physical PLC, safety function, production OEE accuracy, ISA-95 certification, OPC UA ISA-95 companion-model conformance, automatic ERP posting, or end-to-end exactly-once delivery has been asserted.

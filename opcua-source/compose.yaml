@@ -1,0 +1,50 @@
+name: zebline-opcua
+services:
+  opcua-source:
+    build: .
+    image: zebline-opcua:0.1.0
+    command: [python, -m, opcua_lab.source]
+    restart: unless-stopped
+    environment:
+      SOURCE_INTERVAL_SECONDS: ${SOURCE_INTERVAL_SECONDS:-2}
+      SOURCE_ID: ${SOURCE_ID:-cell01-opcua-sim}
+      CELL_ID: ${CELL_ID:-cell01}
+      WORK_ORDER: ${WORK_ORDER:-}
+    ports:
+      - "127.0.0.1:${OPCUA_HOST_PORT:-4841}:4840"
+    networks: [opcua]
+    healthcheck:
+      test: [CMD, python, -m, opcua_lab.healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  opcua-collector:
+    build: .
+    image: zebline-opcua:0.1.0
+    command: [python, -m, opcua_lab.collector]
+    restart: unless-stopped
+    depends_on:
+      opcua-source:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      OPCUA_ENDPOINT: opc.tcp://opcua-source:4840/zebline/
+      OUTBOX_PATH: /data/outbox.sqlite3
+    volumes: [opcua-outbox:/data]
+    networks: [opcua, lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  opcua: {}
+  lab:
+    external: true
+    name: ${LAB_NETWORK:-automotive-assembly-lab_default}
+volumes:
+  opcua-outbox: {}
