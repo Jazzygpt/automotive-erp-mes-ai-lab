@@ -73,7 +73,7 @@ flowchart LR
 
 ## Tests
 
-15 tests run against a real PostgreSQL database, and 3 browser tests cover the main jobs. GitHub Actions runs all of them, and starts the demo with the command above, on every pull request.
+There are 18 tests: 7 check the rules on their own, 8 run against a real PostgreSQL database, and 3 use a browser to cover the main jobs. GitHub Actions runs all of them, and starts the demo with the command above, on every pull request.
 
 ```
 npm ci
