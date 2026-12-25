@@ -21,6 +21,7 @@ The repository now includes source for the local camera inspection app and a Doc
 | Local camera inspection | [vision/READ_ME_FIRST.md](vision/READ_ME_FIRST.md) | Earlier DroidCam/YOLO laptop test; local helper and Node-RED function checks. Live camera-to-MES acknowledgement remains pending. |
 | Docker OPC UA source | [opcua-source/README.md](opcua-source/README.md) | Deployed on the existing lab; delivery, duplicate replay and restart recovery verified live (12 Dec 2026). |
 | Lidar stock check | [lidar/README.md](lidar/README.md) | Simulated rack scans stored in the live MES and compared with ERPNext stock (25 Dec 2026). Detector also tested on 3,277 real recorded scans: 52.3% of labelled objects found cleanly. No physical sensor. |
+| Robot rescan | [lidar/rescan/README.md](lidar/rescan/README.md) | Stock mismatch to MES task, human approval, simulated ROS 2 robot, result back in the MES (25 Dec 2026). No physical robot. |
 | ISA-95 mapping | [One-page architecture PDF](docs/Zebline_ISA95_Architecture.pdf) and [mapping notes](docs/ISA95_Mapping.md) | Functional activity mapping, with simulated signals and implementation limits labelled. |
 | Validation | [Validation record](docs/VALIDATION.md) | Component checks and live laptop deployment results. |
 
@@ -97,6 +98,7 @@ The Node-RED integration layer and the Python investigation layer have **differe
 | Additional PLC-style source | OPC UA / asyncua | Simulated process with real read-only subscription transport |
 | Camera inspection | DroidCam / YOLO11 nano | Local object-presence results; not a validated defect classifier |
 | Lidar stock check | C++ / PCL, Rust, Python | Simulated rack scans, acknowledged delivery to MES, read-only comparison with ERP stock |
+| Robot rescan | ROS 2 Jazzy, Nav2, Gazebo, Python, PostgreSQL | Simulated robot checks approved slots; approval and task order enforced in the database |
 
 ## Implemented capabilities
 
@@ -214,7 +216,7 @@ Do not modify ERP or MES data.
 | `reconciliation/` | Local investigation outputs and reports; generated artifacts should remain untracked |
 | `vision/` | Windows local camera app, MQTT delivery, Node-RED flow and additive inspection schema |
 | `opcua-source/` | Docker OPC UA source/collector, outbox, telemetry schema and read-only work-order report |
-| `lidar/` | Lidar rack simulator, slot detector, Rust edge agent, MES link, ERP stock check and real-scan test |
+| `lidar/` | Lidar rack simulator, slot detector, Rust edge agent, MES link, ERP stock check, real-scan test, simulated robot and rescan tasks |
 | `docs/` | ISA-95 architecture, validation status and deployment/Git guidance |
 
 ## Roadmap
@@ -225,6 +227,7 @@ Do not modify ERP or MES data.
 | Camera integration | Object-presence capture and MES acknowledgement | Source included; live acknowledgement pending |
 | OPC UA extension | PLC-style source, MQTT forwarding and work-order evidence | Component-tested; existing-lab deployment pending |
 | Lidar stock check | Rack scan to MES to ERP comparison | **Verified in local lab** with simulated scans; physical sensor not tested |
+| Robot rescan | Mismatch to approved task to robot scan to MES result | **Verified in local lab** with a simulated robot; physical robot not tested |
 | ISA-95 mapping | One-page functional architecture | Documented; no certification or companion-model conformance claimed |
 | Sprint 4 | Human approval/rejection workflow, decision audit trail and simulated outcome verification | Planned |
 | Production controls | Work-order target enforcement and counter baseline handling | Planned |

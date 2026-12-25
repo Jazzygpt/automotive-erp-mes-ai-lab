@@ -65,3 +65,15 @@ Still not run live: ERPNext read-only work-order report (`WORK_ORDER` blank) and
 | Larger simulated runs, MES outage and ERPNext 15 and 16 setup and undo | Separate test environment | Summarised in `lidar/README.md` |
 
 The demo setup moved 9 x `AAL-BRACKET-001` from Finished Goods to test rack locations with `MAT-STE-2026-00005`. No work order was created or changed. The rack scans are simulated and no physical lidar sensor was used.
+
+## Robot rescan - 25 December 2026
+
+| Check | Where it ran | Evidence |
+|---|---|---|
+| Robot checks slot R2C1 | Laptop | `EMPTY`, as in the simulated rack |
+| 36 slots on 3 unseen simulated racks | Separate test environment | 36 right, 0 wrong |
+| Blocked view, closed aisle, wrong starting place | Separate test environment | `UNKNOWN` each time, one run each |
+| Full loop: 4 tasks, 3 approved, 1 rejected | Laptop, live lab | 2 `CONFIRMED`, 1 `CLEARED`, 1 `REJECTED`; rejected slot not visited |
+| MQTT, MES and ERP outages, crash, duplicate and skipped approval | Separate test environment, stand-in for ERPNext | Summarised in `lidar/rescan/README.md`, one run each |
+
+The rescan reads ERP stock and does not change it. No work order was created or changed. The robot, warehouse and lidar are simulated.
