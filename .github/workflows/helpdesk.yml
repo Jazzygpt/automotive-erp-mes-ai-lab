@@ -1,0 +1,38 @@
+name: Help desk
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: factory, POSTGRES_PASSWORD: test-only, POSTGRES_DB: manufacturing }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U factory" --health-interval 2s --health-retries 30
+    env: { OWNER_DATABASE_URL: 'postgres://factory:test-only@127.0.0.1:5432/manufacturing' }
+    defaults: { run: { working-directory: helpdesk } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: helpdesk/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Load the MES tables
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -q -U factory -d manufacturing < ../database/schema.sql
+      - run: npm test
+      - name: Start the demo exactly as the README says
+        run: |
+          docker compose up --build --detach
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8090/api/health
+      - name: Start the Claude tools with the command in the README
+        run: |
+          (echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'; sleep 3) \
+            | docker exec -i factory-helpdesk-demo-app-1 node server/mcp.ts | grep factory-helpdesk
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - if: failure()
+        run: docker compose logs
