@@ -17,6 +17,16 @@ docker compose up --build
 
 Then open http://localhost:8090. [Watch the 90-second demo](helpdesk/docs/demo.mp4), or read [how it works, how it is tested and what is not done yet](helpdesk/README.md).
 
+## Lidar and robot stock check
+
+When a lidar scan of the rack disagrees with ERP stock, the MES raises a task. A person approves it, a simulated ROS 2 robot checks the slot, and the result goes back to the MES. ERP is never changed automatically.
+
+| The simulated robot checks a slot | The detector against the right answers |
+| --- | --- |
+| [![Simulated robot scanning a warehouse rack](lidar/robot/images/robot.gif)](lidar/rescan/README.md) | [![Simulated rack scan with the detector result for each slot](lidar/images/simulated_rack.png)](lidar/README.md) |
+
+Built with C++, Rust, Python and ROS 2. The rack, sensor and robot are simulated. [How the lidar check works, including its results on real recorded scans](lidar/README.md).
+
 ## The lab behind it
 
 A hands-on automotive assembly lab connecting an ERP system, a simulated manufacturing execution environment, shop-floor telemetry and an AI-accessible investigation layer. The project demonstrates how manufacturing data can be collected, reconciled, traced to individual transactions and presented for evidence-based human review.
