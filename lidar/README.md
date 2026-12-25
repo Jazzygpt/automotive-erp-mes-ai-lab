@@ -20,7 +20,7 @@ flowchart LR
 
 ![The simulated robot checking a slot](robot/images/robot.gif)
 
-When ERP and lidar disagree, the MES creates a task, a person approves it, and a **simulated** robot drives to the slot and scans again. See [rescan/](rescan/README.md) and [robot/](robot/README.md).
+When ERP and lidar disagree, the MES creates a task, a person approves it, and a **simulated** robot drives to the slot and scans again. Claude then suggests a likely cause, which fixed rules can refuse. See [robot/](robot/README.md), [rescan/](rescan/README.md) and [investigation/](investigation/README.md).
 
 ## Results
 

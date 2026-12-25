@@ -10,7 +10,7 @@ A hands-on automotive assembly lab connecting an ERP system, a simulated manufac
 
 ![ISA-95 functional architecture](docs/Zebline_ISA95_Architecture.png)
 
-**Current state:** Working local prototype with verified ERP–MES batch reconciliation and a read-only, multi-agent investigation exposed through Claude Desktop. The environment uses simulated production data; it is **not** a production-certified manufacturing solution.
+**Current state:** Working local prototype with verified ERP–MES batch reconciliation and a read-only investigation, in which fixed Python rules check the facts and Claude does the reasoning. The environment uses simulated production data; it is **not** a production-certified manufacturing solution.
 
 ## December additions: vision, OPC UA and ISA-95
 
@@ -22,6 +22,7 @@ The repository now includes source for the local camera inspection app and a Doc
 | Docker OPC UA source | [opcua-source/README.md](opcua-source/README.md) | Deployed on the existing lab; delivery, duplicate replay and restart recovery verified live (12 Dec 2026). |
 | Lidar stock check | [lidar/README.md](lidar/README.md) | Simulated rack scans stored in the live MES and compared with ERPNext stock (25 Dec 2026). Detector also tested on 3,277 real recorded scans: 52.3% of labelled objects found cleanly. No physical sensor. |
 | Robot rescan | [lidar/rescan/README.md](lidar/rescan/README.md) | Stock mismatch to MES task, human approval, simulated ROS 2 robot, result back in the MES (25 Dec 2026). No physical robot. |
+| AI stock investigation | [lidar/investigation/README.md](lidar/investigation/README.md) | Claude suggests causes for confirmed stock mistakes; fixed rules can refuse them (25 Dec 2026) |
 | ISA-95 mapping | [One-page architecture PDF](docs/Zebline_ISA95_Architecture.pdf) and [mapping notes](docs/ISA95_Mapping.md) | Functional activity mapping, with simulated signals and implementation limits labelled. |
 | Validation | [Validation record](docs/VALIDATION.md) | Component checks and live laptop deployment results. |
 
@@ -50,7 +51,7 @@ Machine signals are simulated; protocols, transport, database and failure handli
 - **Production visibility:** Work-order progress, good/rejected quantities, machine counters and MES batch records.
 - **Traceability:** Serial-to-batch, work-order and ERP manufacturing transaction references where those links exist.
 - **Deterministic reconciliation:** Comparison of ERP manufactured quantities, MES batches and submitted manufacturing Stock Entries, including unmatched transactions.
-- **AI-assisted investigation:** Five-agent analysis, root-cause hypotheses and proposed corrective actions delivered through Python FastMCP and Claude Desktop.
+- **AI-assisted investigation:** Five rule-based Python modules check the data and propose possible causes and actions. Claude calls them through FastMCP and does the reasoning. The modules are fixed rules, not AI models.
 - **Governance:** Investigation and proposal generation remain read-only against ERPNext and MES; exceptions require human review rather than automatic remediation.
 
 ## System architecture
@@ -68,7 +69,7 @@ flowchart TD
 
     ERP --> READ["Python read-only investigation"]
     MES --> READ
-    READ --> AGENTS["Reconciliation, batch audit and root-cause agents"]
+    READ --> AGENTS["Rule-based reconciliation, batch audit and root-cause checks"]
     AGENTS --> GOV["Governed findings and action proposals"]
     GOV --> MCP["FastMCP server"]
     MCP <--> CLAUDE["Claude Desktop"]
@@ -110,7 +111,9 @@ The Node-RED integration layer and the Python investigation layer have **differe
 - Trace an example serial through MES batch, manufacturing work order and ERP transaction.
 - Reconcile ERP manufacturing entries against the MES batch ledger without changing source records.
 
-### Multi-agent investigation
+### Rule-based investigation with Claude
+
+**The modules in `agents/` are fixed Python rules, not AI models.** Claude is the AI: it calls them through the MCP server and reasons over what they return.
 
 The investigation workflow combines role-specific analysis across production, machine data, ERP reconciliation, supporting exception analysis and governance. Its deterministic evidence checks are separated from explanatory hypotheses.
 
@@ -121,9 +124,10 @@ The investigation workflow combines role-specific analysis across production, ma
 | `agents/batch_audit.py` | Match MES batches to submitted ERP manufacturing Stock Entries |
 | `agents/posting_agent.py` | Produce a posting proposal and risk assessment **without executing it** |
 | `agents/integrated_investigation.py` | Combine root-cause and transaction-level reconciliation outputs |
+| `agents/stock_investigation.py` | Gather evidence on a stock mistake and refuse a suggested cause the evidence does not support |
 | `mcp-server/server.py` | Expose investigation functions to Claude Desktop through FastMCP |
 
-Verified MCP capabilities include `work_order_progress`, `mes_batches`, `trace_serial`, `investigate_work_order`, `investigate_root_cause` and `investigate_integrated_work_order`. These tools enable both targeted queries and a combined investigation of a manufacturing work order.
+Verified MCP capabilities include `work_order_progress`, `mes_batches`, `trace_serial`, `investigate_work_order`, `investigate_root_cause`, `investigate_integrated_work_order`, `stock_mismatches`, `stock_mismatch_evidence` and `check_stock_finding`. These tools enable both targeted queries and a combined investigation of a manufacturing work order.
 
 ## Verified demonstration: work-order reconciliation
 
@@ -216,7 +220,7 @@ Do not modify ERP or MES data.
 | `reconciliation/` | Local investigation outputs and reports; generated artifacts should remain untracked |
 | `vision/` | Windows local camera app, MQTT delivery, Node-RED flow and additive inspection schema |
 | `opcua-source/` | Docker OPC UA source/collector, outbox, telemetry schema and read-only work-order report |
-| `lidar/` | Lidar rack simulator, slot detector, Rust edge agent, MES link, ERP stock check, real-scan test, simulated robot and rescan tasks |
+| `lidar/` | Lidar rack simulator, slot detector, Rust edge agent, MES link, ERP stock check, real-scan test, simulated robot, rescan tasks and AI investigation findings |
 | `docs/` | ISA-95 architecture, validation status and deployment/Git guidance |
 
 ## Roadmap
