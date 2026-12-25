@@ -1,0 +1,72 @@
+{
+  "task_id": 1,
+  "slot": "R1C4",
+  "problem": "UNRECORDED STOCK",
+  "suggested_cause": "NOT_ENOUGH_EVIDENCE",
+  "meaning": "The evidence does not favour one cause",
+  "reasoning": "Both scans saw a carton in R1C4 and ERP shows no movement in. The robot check was rejected, so the mistake is not confirmed. The carton could belong to R2C1 or R3C3, or be an arrival nobody recorded, and nothing here separates these.",
+  "next_check": "Approve a robot check of R1C4, then read the label on the carton.",
+  "cause_confirmed": false,
+  "decision": "HUMAN_REVIEW_REQUIRED",
+  "stock_changed": false,
+  "robot_sent": false,
+  "not_available": [
+    "Who physically handled the parts",
+    "Any label or serial number read from the carton"
+  ],
+  "evidence_used": {
+    "TASK": {
+      "what": "The checked mistake",
+      "task_id": 1,
+      "slot_id": "R1C4",
+      "work_order": "MFG-WO-2026-00003",
+      "problem": "UNRECORDED STOCK",
+      "erp_qty": 0,
+      "first_state": "OCCUPIED",
+      "robot_state": null,
+      "status": "REJECTED"
+    },
+    "SCANS": {
+      "what": "Every scan of R1C4 so far, fixed lidar and robot together",
+      "by_state": [
+        {
+          "state": "OCCUPIED",
+          "scans": 2,
+          "first": "2026-12-25T11:26:02.535466+00:00",
+          "last": "2026-12-25T16:24:40.26659+00:00"
+        }
+      ],
+      "ever_seen_occupied": true,
+      "ever_seen_empty": false
+    },
+    "ERP_IN": {
+      "what": "ERP movements into R1C4",
+      "moves": []
+    },
+    "OTHER_SLOTS": {
+      "what": "Latest task for each other slot with a mismatch",
+      "slots": [
+        {
+          "slot": "R2C1",
+          "problem": "MISSING STOCK",
+          "erp_qty": 1,
+          "robot_saw": "EMPTY",
+          "status": "CONFIRMED",
+          "task_id": 2
+        },
+        {
+          "slot": "R3C3",
+          "problem": "MISSING STOCK",
+          "erp_qty": 1,
+          "robot_saw": "EMPTY",
+          "status": "CONFIRMED",
+          "task_id": 4
+        }
+      ],
+      "short": 2,
+      "extra": 0
+    }
+  },
+  "checked_at_utc": "2026-12-25T18:12:17.849220+00:00",
+  "simulated": true
+}

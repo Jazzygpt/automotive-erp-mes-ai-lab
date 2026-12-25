@@ -1,0 +1,73 @@
+{
+  "task_id": 4,
+  "slot": "R3C3",
+  "problem": "MISSING STOCK",
+  "suggested_cause": "NEVER_PUT_AWAY",
+  "meaning": "ERP recorded stock into this slot, but no scan has ever seen it there",
+  "reasoning": "ERP moved 1 into R3C3 with MAT-STE-2026-00005 and shows nothing leaving. All 3 scans found the slot empty and none ever saw stock there. R2C1 has the same pattern on the same document, which points to that transfer rather than to two separate events. The unrecorded carton in R1C4 could belong to R3C3 or R2C1, but not both.",
+  "next_check": "Look in the place the parts were moved from on MAT-STE-2026-00005 and count whether any were left behind.",
+  "cause_confirmed": false,
+  "decision": "HUMAN_REVIEW_REQUIRED",
+  "stock_changed": false,
+  "robot_sent": false,
+  "not_available": [
+    "Who physically handled the parts",
+    "Any label or serial number read from the carton"
+  ],
+  "evidence_used": {
+    "SCANS": {
+      "what": "Every scan of R3C3 so far, fixed lidar and robot together",
+      "by_state": [
+        {
+          "state": "EMPTY",
+          "scans": 3,
+          "first": "2026-12-25T11:26:02.535466+00:00",
+          "last": "2026-12-25T16:27:48.618339+00:00"
+        }
+      ],
+      "ever_seen_occupied": false,
+      "ever_seen_empty": true
+    },
+    "ERP_IN": {
+      "what": "ERP movements into R3C3",
+      "moves": [
+        {
+          "document": "MAT-STE-2026-00005",
+          "type": "Stock Entry",
+          "item": "AAL-BRACKET-001",
+          "qty": 1.0,
+          "posted": "2026-12-25 11:25:53"
+        }
+      ]
+    },
+    "ERP_OUT": {
+      "what": "ERP movements out of R3C3",
+      "moves": []
+    },
+    "OTHER_SLOTS": {
+      "what": "Latest task for each other slot with a mismatch",
+      "slots": [
+        {
+          "slot": "R1C4",
+          "problem": "UNRECORDED STOCK",
+          "erp_qty": 0,
+          "robot_saw": null,
+          "status": "REJECTED",
+          "task_id": 1
+        },
+        {
+          "slot": "R2C1",
+          "problem": "MISSING STOCK",
+          "erp_qty": 1,
+          "robot_saw": "EMPTY",
+          "status": "CONFIRMED",
+          "task_id": 2
+        }
+      ],
+      "short": 1,
+      "extra": 1
+    }
+  },
+  "checked_at_utc": "2026-12-25T18:12:13.652943+00:00",
+  "simulated": true
+}

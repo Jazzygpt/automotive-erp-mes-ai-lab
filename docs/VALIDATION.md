@@ -77,3 +77,13 @@ The demo setup moved 9 x `AAL-BRACKET-001` from Finished Goods to test rack loca
 | MQTT, MES and ERP outages, crash, duplicate and skipped approval | Separate test environment, stand-in for ERPNext | Summarised in `lidar/rescan/README.md`, one run each |
 
 The rescan reads ERP stock and does not change it. No work order was created or changed. The robot, warehouse and lidar are simulated.
+
+## AI stock investigation - 25 December 2026
+
+| Check | Where it ran | Evidence |
+|---|---|---|
+| 3 stock mistakes investigated | Laptop, live lab | 2 suggested causes and 1 `NOT_ENOUGH_EVIDENCE`, saved in `lidar/investigation/findings/` |
+| Invented, contradicted and unconfirmed suggestions | Separate test environment, stand-in for ERPNext | Refused, one run each |
+| Write attempts through the MES connection | Separate test environment | Blocked by PostgreSQL |
+
+Not a blind test: the mistakes were planted and Claude had helped build the demo. All causes are unconfirmed suggestions.
