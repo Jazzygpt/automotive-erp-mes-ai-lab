@@ -85,28 +85,34 @@ Machine signals are simulated; protocols, transport, database and failure handli
 
 ```mermaid
 flowchart TD
-    SIM["Automotive assembly simulator"] --> MQTT["MQTT broker"]
-    OPC["Simulated OPC UA cell"] --> COL["Read-only collector and outbox"]
-    COL --> MQTT
-    CAM["DroidCam and local YOLO"] --> MQTT
-    LID["Simulated lidar scan and Rust edge agent"] --> MQTT
-    MQTT --> NR["Node-RED integration flows"]
-    NR --> MES["PostgreSQL MES"]
-    NR --> ERP["ERPNext manufacturing ERP"]
+    SIM["Simulated assembly line"] --> MQTT
+    OPC["Simulated OPC UA cell"] --> COL["Read-only collector"] --> MQTT
+    RACK["Simulated lidar rack scan"] --> EDGE["Rust edge agent"] --> MQTT
+    CAM["Phone camera and YOLO"] -. "live link pending" .-> MQTT
+    MQTT["MQTT broker"] --> NR["Node-RED"]
+    NR --> MES[("PostgreSQL MES")]
+    NR --> ERP["ERPNext"]
 
-    ERP --> READ["Python read-only investigation"]
-    MES --> READ
-    READ --> AGENTS["Rule-based reconciliation, batch audit and root-cause checks"]
-    AGENTS --> GOV["Governed findings and action proposals"]
-    GOV --> MCP["FastMCP server"]
-    MCP <--> CLAUDE["Claude Desktop"]
+    MES --> STOCK["Stock check: lidar against ERP"]
+    ERP --> STOCK
+    MES --> RULES["Rule-based investigation"]
+    ERP --> RULES
+    MES -. "same tables, sample data" .-> DESK["Help desk web app"]
+    CLAUDE["Claude through MCP"] <--> RULES
+    CLAUDE -- "drafts" --> DESK
+
+    STOCK -- "mismatches" --> PEOPLE["A person reviews and approves"]
+    RULES -- "findings" --> PEOPLE
+    DESK -- "drafts" --> PEOPLE
+    PEOPLE -- "approved slots only" --> ROBOT["Simulated ROS 2 robot rescans the slot"]
+    ROBOT -- "result, through the edge agent and MQTT" --> DONE["Task closed in the MES. ERP is not changed"]
 
     classDef systems fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef analysis fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
     classDef review fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class SIM,MQTT,NR,ERP,MES systems
-    class READ,AGENTS,MCP,CLAUDE analysis
-    class GOV review
+    class SIM,OPC,COL,CAM,RACK,EDGE,ROBOT,MQTT,NR,ERP,MES,DONE systems
+    class STOCK,RULES,CLAUDE,DESK analysis
+    class PEOPLE review
 ```
 
 The Node-RED integration layer and the Python investigation layer have **different permissions and responsibilities**. Manufacturing transaction posting exists in the integration prototype; AI-driven investigation does not post, amend or close ERP records. The exported manufacturing-posting flow was observed to begin with a manual inject node, not a continuously scheduled batch-posting trigger.
@@ -126,6 +132,7 @@ The Node-RED integration layer and the Python investigation layer have **differe
 | Additional PLC-style source | OPC UA / asyncua | Simulated process with real read-only subscription transport |
 | Camera inspection | DroidCam / YOLO11 nano | Local object-presence results; not a validated defect classifier |
 | Lidar stock check | C++ / PCL, Rust, Python | Simulated rack scans, acknowledged delivery to MES, read-only comparison with ERP stock |
+| Help desk web app | React, TypeScript, Node.js, Fastify, PostgreSQL | Order status, handover and supplier drafts, repeated questions; runs on sample data |
 | Robot rescan | ROS 2 Jazzy, Nav2, Gazebo, Python, PostgreSQL | Simulated robot checks approved slots; approval and task order enforced in the database |
 
 ## Implemented capabilities
