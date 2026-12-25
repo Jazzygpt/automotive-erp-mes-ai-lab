@@ -1,6 +1,6 @@
 # Git history and Windows runtime layout
 
-Repository: [Jazzygpt/factory-mes-ai-lab](https://github.com/Jazzygpt/factory-mes-ai-lab).
+Repository: [Jazzygpt/factory-erp-mes-ai-lab](https://github.com/Jazzygpt/factory-erp-mes-ai-lab).
 The December addition was prepared on `feature/vision-opcua-isa95`, based on published main `ede1f35`. The earlier multi-agent and reconciliation sprints remain in the existing history.
 
 ## Source and runtime locations
