@@ -1,0 +1,8 @@
+scan.pcd
+truth.json
+result.json
+exam_result.png
+rack_sim
+slot_detect
+build/
+target/
