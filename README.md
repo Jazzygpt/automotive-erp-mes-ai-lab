@@ -1,6 +1,23 @@
-# Automotive ERP–MES–AI Integration Lab
+# Factory MES and AI Lab
 
-**Industrial systems integration | Manufacturing data reconciliation | AI-assisted investigation**
+**Operator tools | ERP and MES integration | AI with human approval**
+
+## Start here: the factory help desk
+
+[![Factory help desk](helpdesk/docs/orders.png)](helpdesk/README.md)
+
+A web app that lets operators find order status, hand over a shift, chase late material and answer repeated questions without waiting for a support person. Built with React, TypeScript, Node.js and PostgreSQL. Claude can draft, fixed rules check the figures, and a person approves.
+
+You only need Docker, and it runs on invented data:
+
+```
+cd helpdesk
+docker compose up --build
+```
+
+Then open http://localhost:8090. [How it works, how it is tested and what is not done yet](helpdesk/README.md).
+
+## The lab behind it
 
 A hands-on automotive assembly lab connecting an ERP system, a simulated manufacturing execution environment, shop-floor telemetry and an AI-accessible investigation layer. The project demonstrates how manufacturing data can be collected, reconciled, traced to individual transactions and presented for evidence-based human review.
 
@@ -197,7 +214,7 @@ facts from root-cause hypotheses, and show the governance decision.
 Do not modify ERP or MES data.
 ```
 
-**Prerequisites:** Running local services, valid read access to ERPNext and PostgreSQL MES, and the project's configured Python dependencies. This README documents an already-configured lab; a clean-machine deployment guide and automated setup tests are future work.
+**Prerequisites:** Running local services, valid read access to ERPNext and PostgreSQL MES, and the project's configured Python dependencies. This README documents an already-configured lab; only the [help desk](helpdesk/README.md) has a tested one-command start. A clean-machine guide for the rest of the lab is future work.
 
 ## Governance and safety boundaries
 
@@ -221,6 +238,7 @@ Do not modify ERP or MES data.
 | `vision/` | Windows local camera app, MQTT delivery, Node-RED flow and additive inspection schema |
 | `opcua-source/` | Docker OPC UA source/collector, outbox, telemetry schema and read-only work-order report |
 | `lidar/` | Lidar rack simulator, slot detector, Rust edge agent, MES link, ERP stock check, real-scan test, simulated robot, rescan tasks and AI investigation findings |
+| `helpdesk/` | Operator web app: React screens, TypeScript API, MCP server, tests and one-command demo |
 | `docs/` | ISA-95 architecture, validation status and deployment/Git guidance |
 
 ## Roadmap
@@ -229,14 +247,14 @@ Do not modify ERP or MES data.
 | --- | --- | --- |
 | Integrated investigation | Read-only ERP–MES reconciliation and Claude MCP tool | **Verified in local lab** |
 | Camera integration | Object-presence capture and MES acknowledgement | Source included; live acknowledgement pending |
-| OPC UA extension | PLC-style source, MQTT forwarding and work-order evidence | Component-tested; existing-lab deployment pending |
+| OPC UA extension | PLC-style source, MQTT forwarding and work-order evidence | **Verified in local lab** (12 Dec 2026) with simulated signals; no physical PLC |
 | Lidar stock check | Rack scan to MES to ERP comparison | **Verified in local lab** with simulated scans; physical sensor not tested |
 | Robot rescan | Mismatch to approved task to robot scan to MES result | **Verified in local lab** with a simulated robot; physical robot not tested |
 | ISA-95 mapping | One-page functional architecture | Documented; no certification or companion-model conformance claimed |
-| Sprint 4 | Human approval/rejection workflow, decision audit trail and simulated outcome verification | Planned |
+| Human approval | Named approval and a decision record | Working for robot rescans and help desk drafts; planned for ERP corrections |
 | Production controls | Work-order target enforcement and counter baseline handling | Planned |
 | Integration reliability | Repeatable batch generation, posting idempotency and safer retry behaviour | Planned |
-| Engineering quality | Tests and deployment instructions for the vision/OPC UA additions | Included; complete live acceptance still pending |
+| Engineering quality | Automated tests | Help desk tests run in GitHub Actions; other modules' tests are run by hand; live camera acceptance pending |
 
 ## Project context
 
