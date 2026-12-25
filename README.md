@@ -15,7 +15,7 @@ cd helpdesk
 docker compose up --build
 ```
 
-Then open http://localhost:8090. [How it works, how it is tested and what is not done yet](helpdesk/README.md).
+Then open http://localhost:8090. [Watch the 90-second demo](helpdesk/docs/demo.mp4), or read [how it works, how it is tested and what is not done yet](helpdesk/README.md).
 
 ## The lab behind it
 

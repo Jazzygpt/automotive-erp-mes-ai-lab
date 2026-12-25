@@ -4,6 +4,8 @@ A small web app that lets operators and supervisors answer their own questions, 
 
 ![Work orders](docs/orders.png)
 
+**[Watch the 90-second demo](docs/demo.mp4)** (captions, no sound)
+
 | Screen | What it does |
 | --- | --- |
 | Orders | Shows each work order, what is wrong with it and what to do next |
@@ -22,6 +24,19 @@ docker compose up --build
 ```
 
 Open http://localhost:8090. All demo data is invented, and it is reset each time you start.
+
+### Let Claude write the drafts
+
+With the demo running, add this to `mcpServers` in the Claude Desktop config file, then restart Claude Desktop:
+
+```json
+"factory-helpdesk": {
+  "command": "docker",
+  "args": ["exec", "-i", "factory-helpdesk-demo-app-1", "node", "server/mcp.ts"]
+}
+```
+
+Then ask Claude: "Write the shift handover and save it as a draft." It appears on the Handover screen for a person to approve.
 
 ## How it is built
 

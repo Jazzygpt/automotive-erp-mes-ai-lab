@@ -28,6 +28,10 @@ jobs:
         run: |
           docker compose up --build --detach
           curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8090/api/health
+      - name: Start the Claude tools with the command in the README
+        run: |
+          (echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'; sleep 3) \
+            | docker exec -i factory-helpdesk-demo-app-1 node server/mcp.ts | grep factory-helpdesk
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - if: failure()
