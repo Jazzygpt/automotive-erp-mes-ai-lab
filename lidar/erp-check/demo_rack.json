@@ -1,0 +1,24 @@
+{
+  "about": "Simulated rack holding brackets from an existing work order. Three slots were made wrong on purpose",
+  "work_order": "MFG-WO-2026-00003",
+  "rack_seed": 18,
+  "erp_stock": {
+    "R1C1": 1,
+    "R1C2": 1,
+    "R1C3": 1,
+    "R1C4": 0,
+    "R2C1": 1,
+    "R2C2": 0,
+    "R2C3": 1,
+    "R2C4": 1,
+    "R3C1": 0,
+    "R3C2": 1,
+    "R3C3": 1,
+    "R3C4": 1
+  },
+  "planted": {
+    "R2C1": "MISSING STOCK",
+    "R3C3": "MISSING STOCK",
+    "R1C4": "UNRECORDED STOCK"
+  }
+}

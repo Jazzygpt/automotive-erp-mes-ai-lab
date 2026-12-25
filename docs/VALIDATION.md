@@ -53,3 +53,15 @@ Deployed on the existing lab without recreating ERPNext/MES services or volumes:
 
 Still not run live: ERPNext read-only work-order report (`WORK_ORDER` blank) and camera-to-MES acknowledgement.
 
+## Lidar stock check - 25 December 2026
+
+| Check | Where it ran | Evidence |
+|---|---|---|
+| Slot detector, 100 simulated racks, 3 cm noise, two objects in the aisle | Laptop | 974 of 1,200 correct, 226 `UNKNOWN`, 0 wrong |
+| Edge agent failure test | Laptop | 60 sent, 60 stored, 0 missing, 0 doubled, 3 of 3 bad results blocked |
+| Scans to live MES | Laptop, live lab | 20 of 20 acknowledged; 240 slot rows; 0 doubled |
+| Comparison with live ERPNext stock | Laptop, live lab | 3 of 3 planted mistakes, 0 false alarms, 1 slot sent for rescan |
+| Real recorded scans | Laptop | 3,326 of 6,364 labelled objects found cleanly (52.3%) in 3,277 scans |
+| Larger simulated runs, MES outage and ERPNext 15 and 16 setup and undo | Separate test environment | Summarised in `lidar/README.md` |
+
+The demo setup moved 9 x `AAL-BRACKET-001` from Finished Goods to test rack locations with `MAT-STE-2026-00005`. No work order was created or changed. The rack scans are simulated and no physical lidar sensor was used.
