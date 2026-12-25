@@ -1,0 +1,14 @@
+<!-- Plan a route, keep replanning while driving, and try twice more before giving up. -->
+<root BTCPP_format="4" main_tree_to_execute="Drive">
+  <BehaviorTree ID="Drive">
+    <RecoveryNode number_of_retries="2" name="TryAgain">
+      <PipelineSequence name="PlanAndDrive">
+        <RateController hz="1.0">
+          <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+        </RateController>
+        <FollowPath path="{path}" controller_id="FollowPath"/>
+      </PipelineSequence>
+      <Wait wait_duration="3.0"/>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

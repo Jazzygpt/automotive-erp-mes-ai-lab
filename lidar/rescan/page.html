@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot rescan tasks</title>
+<style>
+body{font:16px/1.5 system-ui,"Segoe UI",sans-serif;margin:0;background:#f4f5f7;color:#1c2430}
+header{background:#17324d;color:#fff;padding:18px 28px}h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#c9d6e2}
+main{max-width:1180px;margin:0 auto;padding:22px 28px}
+.bar{display:flex;gap:14px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+input{font:inherit;padding:8px 10px;border:1px solid #9aa7b5;border-radius:6px;width:220px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d5dbe2}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid #e6eaee;vertical-align:top}
+th{font-size:14px;color:#4b5866;background:#fafbfc}td.slot{font-weight:600}small{color:#5a6775}
+button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid #17324d;background:#17324d;color:#fff;cursor:pointer;margin:0 6px 6px 0}
+button.no{background:#fff;color:#17324d}button:disabled{opacity:.5;cursor:default}
+.s{white-space:nowrap;font-weight:600}.CONFIRMED,.NEEDS_PERSON{color:#a3341f}.CLEARED{color:#1b6b40}.WAITING{color:#8a5a00}.RUNNING,.APPROVED,.SCANNED{color:#1f5a96}.REJECTED{color:#5a6775}
+#msg{color:#a3341f;min-height:1.5em}
+</style></head><body>
+<header><h1>Robot rescan tasks</h1><p>Simulated robot. It goes only to slots you approve, and never changes ERP.</p></header>
+<main><div class="bar"><label for="who">Your name</label><input id="who" maxlength="60" autocomplete="name"><span id="msg" role="status"></span></div>
+<table><thead><tr><th>Slot</th><th>ERP says</th><th>First scan</th><th>Status</th><th>Robot saw</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></main>
+<script>
+const names={WAITING:'Waiting for you',APPROVED:'Approved',RUNNING:'Robot on its way',SCANNED:'Scanned, checking ERP',CONFIRMED:'Mistake confirmed',CLEARED:'Cleared',NEEDS_PERSON:'Needs a person',REJECTED:'Rejected'};
+const $=id=>document.getElementById(id);let last='';
+try{$('who').value=localStorage.getItem('who')||''}catch(e){}
+async function ask(action,body){
+  const r=await fetch('./rescan/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const a=await r.json();if(!r.ok)throw Error(a.error||'Something went wrong');return a}
+function cell(row,text,cls,small){const d=row.insertCell();d.textContent=text??'';if(cls)d.className=cls;
+  if(small){d.append(document.createElement('br'));const s=document.createElement('small');s.textContent=small;d.append(s)}return d}
+function draw(tasks){
+  const b=$('rows');b.textContent='';
+  if(!tasks.length){const d=b.insertRow().insertCell();d.colSpan=6;d.textContent='No tasks yet. They appear here when the stock check finds a mismatch.'}
+  for(const t of tasks){const r=b.insertRow();
+    cell(r,t.slot_id,'slot','Task '+t.task_id);cell(r,t.erp_qty>0?t.erp_qty+' in stock':'Nothing','',t.work_order);
+    cell(r,t.first_state,'',t.problem);
+    cell(r,names[t.status],'s '+t.status,t.decided_by?(t.status==='REJECTED'?'by ':'approved by ')+t.decided_by:'');
+    cell(r,t.robot_state||'-');
+    const d=cell(r,t.conclusion||'');
+    if(t.status==='WAITING')for(const [label,yes] of [['Send robot',true],['Reject',false]]){
+      const k=document.createElement('button');k.textContent=label;k.className=yes?'':'no';k.setAttribute('aria-label',label+' '+t.slot_id);
+      k.onclick=async()=>{const by=$('who').value.trim();if(!by){$('msg').textContent='Type your name first';$('who').focus();return}
+        try{localStorage.setItem('who',by)}catch(e){}
+        d.querySelectorAll('button').forEach(x=>x.disabled=true);
+        try{await ask('decide',{task_id:t.task_id,approve:yes,by});$('msg').textContent=''}catch(e){$('msg').textContent=e.message}last='';load()};
+      d.append(k)}}}
+async function load(){try{const t=await ask('list',{});const s=JSON.stringify(t);if(s!==last){last=s;draw(t)}
+  if($('msg').textContent.startsWith('Cannot'))$('msg').textContent=''}catch(e){$('msg').textContent='Cannot reach the MES: '+e.message}}
+load();setInterval(load,2000);
+</script></body></html>

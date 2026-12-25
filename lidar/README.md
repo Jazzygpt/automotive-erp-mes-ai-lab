@@ -16,6 +16,12 @@ flowchart LR
     CHECK --> LIST["List for a person"]
 ```
 
+## From mismatch to answer
+
+![The simulated robot checking a slot](robot/images/robot.gif)
+
+When ERP and lidar disagree, the MES creates a task, a person approves it, and a **simulated** robot drives to the slot and scans again. See [rescan/](rescan/README.md) and [robot/](robot/README.md).
+
 ## Results
 
 | Part | Test | Result |
@@ -25,6 +31,8 @@ flowchart LR
 | MES link | Live lab: 20 scans | 20 stored and acknowledged, 240 slots |
 | Stock check | Live lab, work order `MFG-WO-2026-00003`, 3 mistakes planted | 3 of 3 caught, 0 false alarms, 1 hidden slot sent for rescan |
 | Stock check logic | 500 simulated racks, 898 planted mistakes | 800 caught, 98 hidden from view and sent for rescan, 0 false alarms |
+| Robot | 36 slots on 3 unseen simulated racks | 36 right; blocked, closed-off and lost cases answered `UNKNOWN` ([details](robot/README.md)) |
+| Robot rescan tasks | Live lab, 4 mismatches, 3 approved and 1 rejected | 2 confirmed, 1 cleared, rejected slot not visited ([details](rescan/README.md)) |
 | **Real lidar** | **3,277 real warehouse scans, 6,364 labelled objects** | **52.3% found cleanly** |
 
 ![Simulated rack: detector against the answer key](images/simulated_rack.png)
